@@ -7,4 +7,4 @@
 :align: left
 ```
 \
-Je suis étudiant(e) en bachelor en **[nom du programme]** à l'**UNIL**, avec un intérêt particulier pour **[domaine principal / spécialisation]**.
+Je m'appelle April Amiry et j'étudie la géologie à l'Université de Lausanne (UNIL). Je m'intéresse particulièrement aux risques naturels, à la minéralogie et au travail de terrain. Ce portfolio présente les compétences acquises durant mes études ainsi que mon projet individuel de géoinformatique..
