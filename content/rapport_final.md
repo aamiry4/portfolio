@@ -28,14 +28,14 @@ Les résultats seront présentés sous forme de cartes communales, notamment une
 
 L'étude repose sur six catégories de données provenant de cinq jeux de données principaux. Les limites administratives sont issues de swissBOUNDARIES3D, tandis que les surfaces forestières et le réseau hydrographique proviennent de swissTLM3D. Les caractéristiques des sols sont représentées par la carte d'aptitude des sols de l'OFAG et les données SoilGrids sur la teneur en argile. La carte de l'aléa ruissellement de l'OFEV permet de définir les surfaces potentiellement exposées.
 
-| Données | Source et téléchargement | Format | Précision ou résolution |
-|---|---|---|---|
-| Aléa ruissellement | [OFEV](https://www.bafu.admin.ch/) | Vecteur, polygones | ---- |
-| Perméabilité des sols | [OFAG](https://www.blw.admin.ch/de/bodeneignungskarte) | Vecteur, polygones | Échelle 1:200 000 |
-| Limites communales | [swisstopo](https://www.swisstopo.admin.ch/) | Vecteur, polygones | Précision géométrique : ± 0,5 m |
-| Couverture forestière | [swisstopo](https://www.swisstopo.admin.ch/) | Vecteur, polygones | Précision géométrique : 1 à 3 m |
-| Réseau hydrographique | [swisstopo](https://www.swisstopo.admin.ch/) | Vecteur | ---- |
-| Teneur en argile | [SoilGrids](https://soilgrids.org/) | Raster, GeoTIFF | 0,002262° × 0,002387° par pixel |
+| Données | Nom de la couche | Fournisseur | Type | Lien de téléchargement | Date de téléchargement | Système de coordonnées | Résolution / échelle | Rôle dans l'analyse |
+|---|---|---|---|---|---|---|---|---|
+| Carte de l'aléa ruissellement | `Ruissellement_Valais` (`Gefaehrdungskarte_Oberflaechenabfluss_VS.gdb`) | Office fédéral de l'environnement (OFEV) | Vecteur (polygones), File Geodatabase | [OFEV](https://www.bafu.admin.ch/) | 27 décembre 2026 | EPSG:2056 (LV95) | ---- | Variable dépendante (Y) : proportion de surface communale exposée au ruissellement |
+| Carte d'aptitude des sols | `Bodeneignungskarte_LV95.gdb` | Office fédéral de l'agriculture (OFAG) | Vecteur (polygones), File Geodatabase | [OFAG](https://www.blw.admin.ch/de/bodeneignungskarte) | 24 décembre 2026 | EPSG:2056 (LV95) | Échelle 1:200 000 | Perméabilité des sols (`WASSERDURC`), utilisée pour créer `temp_permeabilite_valais` |
+| Limites administratives suisses | `swissboundaries3d_2026-01_2056_5728.gdb` (`communes_valais`) | swisstopo | Vecteur (polygones 3D), File Geodatabase | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), EPSG:5728 (LN02) | Précision géométrique : ± 0,5 m | Délimitation des 122 communes valaisannes et calcul des statistiques communales |
+| Couverture forestière | swissTLM3D → `temp_forest_valais` | swisstopo | Vecteur (polygones), GeoPackage | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), LN02 | Précision géométrique : 1 à 3 m | Variable explicative (X) : proportion de surface forestière par commune |
+| Réseau hydrographique | swissTLM3D → `temp_rivieres_valais` | swisstopo | Vecteur (géométrie à confirmer), GeoPackage | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), LN02 | ---- | Variable explicative (X) : caractérisation du réseau hydrographique par commune |
+| Teneur en argile des sols | `out.tif` | ISRIC – SoilGrids | Raster (GeoTIFF) | [SoilGrids](https://soilgrids.org/) | 24 décembre 2026 | EPSG:4326 (WGS 84) | 0,002262° × 0,002387° par pixel | Variable explicative (X) : teneur moyenne en argile par commune (`claymean`, en %) |
 
 Les données vectorielles suisses sont utilisées dans le système de coordonnées CH1903+ / LV95 (EPSG:2056). Le raster SoilGrids d'origine est en WGS 84 (EPSG:4326).
 
