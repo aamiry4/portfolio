@@ -16,5 +16,15 @@
 
 ---
 
+## 2. Trois de ces cinq, avec leur preuve
+
+*Une ligne par preuve. La dernière colonne est la plus importante : peux-tu rouvrir cette preuve en deux minutes ?*
+
+| Compétence (réf. + intitulé) | La preuve (quoi, quand, sous quelle forme) | Ce que j'ai décidé (un choix, et pourquoi) | Écrit, audio, images, etc. (où la retrouver, ou perdue) |
+|---|---|---|---|
+| CAMPPETRMAGM-1 : Reconnaissance des associations magmatiques | Rapport de camp et carnet de terrain. | Comparer les observations réalisées sur le terrain pour mieux comprendre les différentes formations magmatiques. | Rapport et carnet de terrain. |
+| CAMPGEOLSTRU-1 : Acquisition de données structurales
+---
+
 *Source : [Arbre des connaissances, UNIL](https://gse-sondage.unil.ch/quiz-rentree-fgse/arbre/)*
 
