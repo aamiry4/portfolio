@@ -1,166 +1,196 @@
-# Rapport final
+# Projet individuel de Géoinformatique II
 
-# Analyse des facteurs influençant l'exposition au ruissellement de surface dans les communes valaisannes
+## Analyse et prédiction de l'exposition au ruissellement de surface dans les communes valaisannes
 
-## 1. Contexte et objectifs
+## 1. Contexte, objectifs et hypothèses
 
-Le ruissellement de surface se produit lorsque l'eau de pluie ne s'infiltre pas suffisamment dans le sol et s'écoule à sa surface. Ce phénomène peut provoquer des inondations lors de fortes précipitations. En Valais, le relief montagneux, les propriétés des sols et l'occupation du territoire peuvent influencer la répartition des zones exposées.
+Le ruissellement de surface se produit lorsque l'eau ne s'infiltre pas suffisamment dans le sol et s'écoule en surface. Son importance dépend notamment des propriétés des sols, de la végétation et des caractéristiques du territoire.
 
-Ce projet vise à étudier les différences d'exposition au ruissellement entre les communes valaisannes et à déterminer dans quelle mesure certaines caractéristiques du territoire permettent de les expliquer.
+Ce projet étudie les facteurs environnementaux associés à l'exposition au ruissellement dans 122 communes du canton du Valais. Il combine des traitements spatiaux dans QGIS et une régression linéaire multiple en Python.
 
-**Question de recherche :**
+La question de recherche est la suivante : *dans quelle mesure les caractéristiques des sols, la couverture forestière et les réseaux hydrographique et routier permettent-ils d'expliquer la proportion de surface communale exposée au ruissellement ?*
 
-Dans quelle mesure les caractéristiques des sols, la couverture forestière et le réseau hydrographique permettent-ils d'expliquer la proportion de surface exposée au ruissellement dans les communes valaisannes ?
+Trois hypothèses sont étudiées :
 
-**Hypothèses :**
+- **H1 :** Une teneur en argile élevée et une faible perméabilité sont associées à une exposition plus importante.
+- **H2 :** Une couverture forestière importante est associée à une exposition plus faible.
+- **H3 :** La densité des réseaux hydrographique et routier contribue aux différences d'exposition entre communes.
 
-- **H1 :** Les communes présentant des sols moins perméables et une teneur en argile plus élevée ont une proportion de surface exposée au ruissellement plus importante.
-- **H2 :** Une couverture forestière plus importante est associée à une exposition plus faible au ruissellement.
-- **H3 :** La densité du réseau hydrographique est associée à des différences d'exposition au ruissellement entre les communes.
+La variable dépendante correspond au pourcentage de surface communale située dans les zones d'aléa cartographiées par l'OFEV. Elle ne représente donc pas une probabilité d'inondation.
 
-L'analyse repose sur une comparaison des caractéristiques environnementales des communes et sur un modèle de régression permettant d'estimer leur exposition au ruissellement.
+## 2. Données et méthodologie
 
-Les résultats seront présentés sous forme de cartes communales, notamment une carte des valeurs prédites par le modèle, accompagnée de graphiques statistiques.
+### 2.1 Données utilisées
 
-## 2. Méthodologie
+L'analyse utilise cinq sources principales :
 
-### Données utilisées
+| Données | Source | Caractéristiques |
+|---|---|---|
+| Aléa de ruissellement | OFEV | Polygones, EPSG:2056 |
+| Limites communales | swisstopo, swissBOUNDARIES3D | Précision ±0,5 m |
+| Forêts, rivières et routes | swisstopo, swissTLM3D | Données vectorielles, précision forestière 1–3 m |
+| Perméabilité des sols | OFAG, Bodeneignungskarte | Échelle 1:200 000 |
+| Teneur en argile | ISRIC, SoilGrids | Raster, pixels de 0,002262° × 0,002387° |
 
-L'étude repose sur six catégories de données provenant de cinq jeux de données principaux. Les limites administratives sont issues de swissBOUNDARIES3D, tandis que les surfaces forestières et le réseau hydrographique proviennent de swissTLM3D. Les caractéristiques des sols sont représentées par la carte d'aptitude des sols de l'OFAG et les données SoilGrids sur la teneur en argile. La carte de l'aléa ruissellement de l'OFEV permet de définir les surfaces potentiellement exposées.
+Les traitements spatiaux ont été réalisés dans QGIS, principalement en EPSG:2056. Le raster SoilGrids, initialement en EPSG:4326, a nécessité une préparation spécifique.
 
-| Données | Nom de la couche | Fournisseur | Type | Lien de téléchargement | Date de téléchargement | Système de coordonnées | Résolution / échelle | Rôle dans l'analyse |
-|---|---|---|---|---|---|---|---|---|
-| Carte de l'aléa ruissellement | `Ruissellement_Valais` (`Gefaehrdungskarte_Oberflaechenabfluss_VS.gdb`) | Office fédéral de l'environnement (OFEV) | Vecteur (polygones), File Geodatabase | [OFEV](https://www.bafu.admin.ch/) | 27 décembre 2026 | EPSG:2056 (LV95) | ---- | Variable dépendante (Y) : proportion de surface communale exposée au ruissellement |
-| Carte d'aptitude des sols | `Bodeneignungskarte_LV95.gdb` | Office fédéral de l'agriculture (OFAG) | Vecteur (polygones), File Geodatabase | [OFAG](https://www.blw.admin.ch/de/bodeneignungskarte) | 24 décembre 2026 | EPSG:2056 (LV95) | Échelle 1:200 000 | Perméabilité des sols (`WASSERDURC`), utilisée pour créer `temp_permeabilite_valais` |
-| Limites administratives suisses | `swissboundaries3d_2026-01_2056_5728.gdb` (`communes_valais`) | swisstopo | Vecteur (polygones 3D), File Geodatabase | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), EPSG:5728 (LN02) | Précision géométrique : ± 0,5 m | Délimitation des 122 communes valaisannes et calcul des statistiques communales |
-| Couverture forestière | swissTLM3D → `temp_forest_valais` | swisstopo | Vecteur (polygones), GeoPackage | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), LN02 | Précision géométrique : 1 à 3 m | Variable explicative (X) : proportion de surface forestière par commune |
-| Réseau hydrographique | swissTLM3D → `temp_rivieres_valais` | swisstopo | Vecteur (géométrie à confirmer), GeoPackage | [swisstopo](https://www.swisstopo.admin.ch/) | 14 décembre 2026 | EPSG:2056 (LV95), LN02 | ---- | Variable explicative (X) : caractérisation du réseau hydrographique par commune |
-| Teneur en argile des sols | `out.tif` | ISRIC – SoilGrids | Raster (GeoTIFF) | [SoilGrids](https://soilgrids.org/) | 24 décembre 2026 | EPSG:4326 (WGS 84) | 0,002262° × 0,002387° par pixel | Variable explicative (X) : teneur moyenne en argile par commune (`claymean`, en %) |
+### 2.2 Préparation des variables
 
-Les données vectorielles suisses sont utilisées dans le système de coordonnées CH1903+ / LV95 (EPSG:2056). Le raster SoilGrids d'origine est en WGS 84 (EPSG:4326).
-
-Les précisions géométriques indiquées correspondent aux spécifications des jeux de données. Elles ne représentent pas directement l'incertitude des indicateurs calculés à l'échelle communale.
-
-### Chaîne de prétraitement
-
-Les traitements spatiaux sont réalisés dans QGIS afin de produire des indicateurs comparables à l'échelle des communes valaisannes.
-
-**Délimitation de la zone d'étude**
-
-Les limites administratives de swissBOUNDARIES3D sont utilisées pour extraire les communes du canton du Valais. La couche `communes_valais` contient 122 entités et sert de référence spatiale aux calculs.
-
-**Préparation des variables explicatives**
-
-Les surfaces forestières et le réseau hydrographique sont extraits de swissTLM3D puis découpés selon l'emprise du Valais. Les couches intermédiaires comprennent notamment `temp_forest_valais`, `temp_forest_par_commune`, `temp_rivieres_valais` et `temp_rivieres_par_commune`.
-
-La carte d'aptitude des sols est utilisée pour préparer la couche `temp_permeabilite_valais`, qui contient notamment l'attribut `WASSERDURC`, relatif à la perméabilité des sols.
-
-La teneur en argile provient du raster SoilGrids `out.tif`. Après correction des valeurs et de la gestion des données manquantes, les valeurs moyennes sont calculées à l'échelle communale. La variable `claymean` est exprimée en pourcentage.
-
-**Préparation de la variable dépendante**
-
-La carte de l'aléa ruissellement est disponible sous forme de polygones dans la couche `Ruissellement_Valais`.
-
-La proportion de surface exposée doit être calculée pour chaque commune selon la formule :
+La proportion de surface exposée a été calculée pour chaque commune :
 
 $$
-Y_i = \frac{A_{\text{exposée},i}}{A_{\text{commune},i}} \times 100
+Y_i = \frac{A_{\mathrm{exposée},i}}{A_{\mathrm{commune},i}} \times 100
 $$
 
-où :
+où les surfaces sont exprimées en m² et $Y_i$ en pourcentage.
 
-- $Y_i$ représente la proportion de surface exposée de la commune $i$, en % ;
-- $A_{\text{exposée},i}$ représente la surface exposée au ruissellement, en m² ;
-- $A_{\text{commune},i}$ représente la surface totale de la commune, en m².
+Cinq variables explicatives ont été préparées :
 
-**Traitements restant à documenter :** ----
+- **Argile :** teneur moyenne (%) obtenue par statistiques zonales sur SoilGrids.
+- **Forêt :** proportion de surface forestière (%) calculée par intersection.
+- **Rivières :** densité du réseau hydrographique (km/km²).
+- **Routes :** densité du réseau routier (km/km²).
+- **Perméabilité :** classe dominante de l'attribut `WASSERDURC` de l'OFAG.
 
-Le schéma de la chaîne de prétraitement sera présenté en annexe.
+Les classes de perméabilité utilisées vont de 2 à 6. La valeur −9999 correspond à une information manquante.
 
-### Modélisation statistique
+Les résultats des 122 communes sont enregistrés dans `resultats/projetindividuel_resultats.gpkg`, dans la couche `input_communes_modele_final`.
 
-L'analyse prévoit l'ajustement d'un modèle de régression reliant la proportion de surface exposée au ruissellement aux variables environnementales retenues.
+La chaîne de traitement est présentée en annexe (figure A1). L'automatisation complète des prétraitements QGIS reste à vérifier.
 
-Le modèle envisagé est une régression linéaire multiple :
+### 2.3 Modélisation statistique
 
-$$
-Y_i = \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \cdots + \varepsilon_i
-$$
+Une régression linéaire multiple a été réalisée avec Python 3.11.9 et scikit-learn.
 
-où $Y_i$ représente l'exposition au ruissellement, les $X$ correspondent aux variables explicatives et $\varepsilon_i$ représente l'erreur résiduelle.
+Les données ont été divisées en 97 communes d'entraînement et 25 communes de test, avec `random_state=42`.
 
-Les variables effectivement retenues, les paramètres du modèle et la méthode de validation seront précisés après l'analyse.
+Au total, 31 combinaisons de variables ont été comparées par validation croisée à cinq plis, selon l'erreur absolue moyenne (MAE).
 
-**Variables finales :** ----
+Le modèle retenu utilise trois variables :
 
-**Méthode de validation :** ----
+- la teneur moyenne en argile ;
+- la couverture forestière ;
+- la perméabilité dominante.
 
-## 3. Résultats
+La perméabilité est traitée comme une variable catégorielle avec `OneHotEncoder`. Les deux autres variables sont numériques.
 
-### Analyse spatiale
+Le modèle final a été entraîné sur les 97 communes d'entraînement, puis évalué sur les 25 communes de test.
 
-La répartition de l'exposition au ruissellement dans les communes valaisannes est présentée sur une carte thématique.
+## 3. Résultats et incertitudes
 
-**Figure 1 : Carte de la proportion de surface communale exposée au ruissellement.**
+### 3.1 Performances du modèle
 
-----
+Le modèle retenu obtient une MAE de **5,444 points de pourcentage** en validation croisée.
 
-Les relations entre les variables explicatives et l'exposition au ruissellement sont examinées à l'aide de statistiques descriptives et de graphiques.
+Sur les 25 communes de test :
 
-**Résultats de l'analyse exploratoire :** ----
+| Indicateur | Modèle final | Modèle de référence |
+|---|---:|---:|
+| MAE | 6,004 | 5,406 |
+| RMSE | 7,756 | 6,748 |
+| R² | −0,321 | ---- |
 
-### Régression spatialisée
+Le modèle de référence utilise la moyenne des valeurs d'entraînement.
 
-Le modèle de régression est utilisé pour estimer la proportion de surface exposée au ruissellement dans chaque commune.
+Le R² négatif indique que le modèle est moins performant qu'une prédiction constante fondée sur la moyenne des observations du jeu de test. Ses erreurs sont également supérieures à celles du modèle de référence calculé à partir de l'entraînement.
 
-Les prédictions sont représentées spatialement afin de comparer les différences d'exposition estimées sur l'ensemble du territoire étudié.
+Les trois variables retenues ne suffisent donc pas à produire des prédictions fiables. Le modèle a néanmoins été conservé afin d'étudier la répartition spatiale des valeurs prédites et leurs incertitudes.
 
-**Figure 2 : Carte des prédictions du modèle de régression.**
+Les prédictions pour les 122 communes varient de **3,440 % à 44,304 %**.
 
-----
+La figure 1 présente leur répartition spatiale.
 
-Les performances du modèle sont évaluées à l'aide d'indicateurs statistiques adaptés.
+**Figure 1 :** Carte de l'exposition au ruissellement de surface prédite dans les communes valaisannes.
 
-- Coefficient de détermination $R^2$ : ----
-- Erreur quadratique moyenne (RMSE) : ----
-- Erreur absolue moyenne (MAE) : ----
+### 3.2 Incertitudes d'estimation
 
-### Incertitudes
+Les résidus des 25 communes de test présentent une moyenne de **+1,055 point** et un écart-type de **7,842 points de pourcentage**.
 
-L'incertitude liée au modèle sera quantifiée à l'aide d'intervalles de confiance ou de prédiction à 95 e et justification :** ----
+Des intervalles de prédiction conformes à 95 % ont été construits à partir des erreurs absolues du jeu de test, avec une correction pour la taille de l'échantillon.
 
-**Résultats des intervalles :** ----
+Le seuil corrigé est de **16,312 points de pourcentage**. Les intervalles sont calculés en ajoutant et en soustrayant cette valeur à chaque prédiction.
 
-Les incertitudes seront également examinées à trois niveaux :
+Leur largeur initiale est de **32,624 points**.
 
-- **Mesure :** précision et limites des géodonnées d'origine.
-- **Estimation :** erreurs du modèle et incertitude des prédictions.
-- **Visualisation :** effets de l'agrégation communale et des choix de représentation cartographique.
+Après limitation des bornes entre 0 et 100 %, la largeur moyenne est de **31,659 points**. La borne inférieure est ramenée à zéro pour 32 communes.
 
-**Quantification des incertitudes :** ----
+Ces intervalles sont larges par rapport aux différences entre certaines prédictions. Ils montrent que les estimations doivent être interprétées avec prudence.
 
-### Discussion
+La méthode repose notamment sur une hypothèse d'échangeabilité qui peut être fragilisée par les dépendances spatiales entre communes. Les intervalles ne garantissent donc pas une couverture de 95 % pour chaque commune individuellement.
 
-Les résultats seront confrontés aux hypothèses initiales afin d'identifier les variables les plus associées à l'exposition au ruissellement.
+Il s'agit d'intervalles de prédiction et non d'intervalles de confiance sur les coefficients du modèle.
 
-**Interprétation des résultats :** ----
+### 3.3 Incertitudes de mesure
 
-**Limites méthodologiques :** ----
+Les données géographiques présentent des précisions et résolutions différentes :
 
-## 4. Données et métadonnées
+- **swissBOUNDARIES3D :** précision géométrique annoncée de ±0,5 m.
+- **swissTLM3D :** précision des limites forestières de 1 à 3 m.
+- **OFAG :** échelle 1:200 000, impliquant une généralisation des propriétés des sols.
+- **SoilGrids :** pixels de 0,002262° × 0,002387°.
+- **OFEV :** incertitude quantitative propre à la carte d'aléa : ----.
 
-Les données et les résultats du projet sont organisés dans des dossiers séparant les données d'origine, les traitements intermédiaires et les résultats finaux.
+Ces valeurs caractérisent les données d'origine. Elles ne correspondent pas à une propagation quantitative complète des erreurs jusqu'aux prédictions.
 
-Les couches produites dans QGIS sont enregistrées dans le GeoPackage `projetindividuel_resultats.gpkg`.
+### 3.4 Incertitudes de visualisation et limites
 
-Pour faciliter la réutilisation du projet, les données seront accompagnées de leurs métadonnées : source, système de coordonnées, description des attributs, unités et traitements réalisés.
+La carte utilise cinq classes de quantiles, représentées par un dégradé allant du jaune au rouge.
 
-Le projet final sera empaqueté dans une archive de moins de 2 Go et mis à disposition au moyen d'un lien de téléchargement. L'organisation des fichiers et la documentation devront permettre de retrouver, comprendre et réutiliser les données conformément aux principes FAIR.
+Les largeurs des classes varient de **2,7 à 19,7 points de pourcentage**, avec une moyenne de **8,18 points**.
 
-**Lien de téléchargement du projet :** ----
+Cette classification facilite la comparaison entre communes, mais masque les variations à l'intérieur des classes. L'agrégation communale ne permet pas non plus de représenter les différences locales d'exposition.
 
-**Vérification des métadonnées :** ----
+La faible performance du modèle constitue sa principale limite. Le ruissellement dépend également de facteurs comme la topographie et les précipitations, qui ne sont pas directement représentés dans le modèle.
 
-**Vérification de la taille de l'archive :** ----
+Les résultats doivent donc être considérés comme une analyse exploratoire et non comme des prévisions fiables à l'échelle locale.
 
+## 4. Reproductibilité, métadonnées FAIR et rendu final
 
+Le projet comprend les fichiers principaux suivants :
+
+- `projetindividuel.qgz` : projet QGIS et mise en page cartographique ;
+- `notebook_maitre.ipynb` : modélisation, évaluation et calcul des incertitudes ;
+- `resultats/projetindividuel_resultats.gpkg` : données spatiales préparées ;
+- `resultats/predictions_ruissellement.csv` : prédictions ;
+- `resultats/predictions_intervalles_ruissellement.csv` : prédictions et intervalles ;
+- `requirements.txt` : dépendances Python ;
+- `README.md` : documentation du projet.
+
+Le notebook utilise des chemins relatifs pour le chargement du GeoPackage principal. Sa reproductibilité complète reste toutefois à vérifier, notamment pour les autres chemins et l'exécution de l'ensemble des cellules.
+
+Les prétraitements spatiaux ont été réalisés dans QGIS. Leur automatisation complète n'est pas encore confirmée.
+
+Les principes FAIR sont pris en compte de la manière suivante :
+
+- **Findable :** noms explicites des fichiers et documentation des sources.
+- **Accessible :** mise à disposition du projet et des résultats par un lien de téléchargement.
+- **Interoperable :** utilisation de formats courants (GeoPackage, GeoTIFF, CSV) et indication des systèmes de coordonnées.
+- **Reusable :** conservation du notebook, des paramètres de modélisation et des informations sur les sources et les incertitudes.
+
+Les liens de téléchargement des données, leurs licences et certaines métadonnées restent à vérifier : ----.
+
+Le projet final sera distribué sous forme d'une archive ZIP de moins de 2 Go.
+
+**Informations finales :**
+
+- Versions des bibliothèques : voir `requirements.txt` ; correspondance avec l'environnement du notebook à confirmer.
+- Exécution complète du notebook : ----.
+- Schéma de traitement : figure A1 en annexe.
+- Licences des données : ----.
+- Nom et taille de l'archive ZIP : ----.
+- Lien de téléchargement OneDrive : ----.
+- Adresse du site web : ----.
+
+Le rapport, le notebook et le lien vers l'archive seront accessibles depuis le site web du projet. L'adresse du site sera déposée sur Moodle.
+
+## Figures
+
+**Figure 1 :** Exposition au ruissellement de surface prédite dans les 122 communes valaisannes. Régression linéaire multiple, cinq classes de quantiles.
+
+Fichier : `z rendu final/Carte_predictions_ruissellement_Valais.pdf`
+
+## Annexe
+
+**Figure A1 :** Chaîne de traitement des données, depuis les sources géographiques jusqu'aux prédictions et aux résultats cartographiques.
+
+Fichier : `z rendu final/Figure_A1_chaine_traitement.png`
