@@ -58,6 +58,10 @@ Les précisions indiquées dans le tableau caractérisent les données d'origine
 
 Les traitements ont été réalisés dans QGIS à partir des données d'origine. Les résultats intermédiaires ont été utilisés pour construire une table contenant une observation par commune.
 
+![Figure A1 - Chaîne de traitement du projet](img/diagram.png)
+
+*Figure A1. Chaîne de traitement des données, des sources géographiques jusqu'aux prédictions et aux résultats cartographiques.*
+
 **1. Préparation des limites communales**
 
 La couche swissBOUNDARIES3D a servi de référence spatiale.
@@ -259,6 +263,10 @@ Les prédictions ont néanmoins été conservées pour étudier leur répartitio
 Les valeurs prédites pour les 122 communes varient de **3,440 % à 44,304 %**.
 
 La carte finale (figure 1) présente les prédictions à l'aide de cinq classes de quantiles, du jaune au rouge.
+**Figure 1. Exposition au ruissellement de surface prédite dans les 122 communes valaisannes.**
+
+[Voir la carte des prédictions (PDF)](img/Carte_predictions_ruissellement_Valais.pdf)
+
 
 ### 3.2 Analyse des résultats au regard des hypothèses
 
@@ -494,10 +502,9 @@ L'adresse du site sera déposée sur Moodle pour le rendu final.
 
 **Figure 1.** Exposition au ruissellement de surface prédite dans les 122 communes valaisannes. Régression linéaire multiple et représentation en cinq classes de quantiles.
 
-Fichier : `z rendu final/Carte_predictions_ruissellement_Valais.pdf`
 
 ## Annexe
 
 **Figure A1.** Chaîne de traitement des données, depuis les sources géographiques jusqu'à la modélisation Python et aux résultats cartographiques.
 
-Fichier : `z rendu final/Figure_A1_chaine_traitement.png`
+
