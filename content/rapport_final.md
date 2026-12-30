@@ -60,7 +60,7 @@ Le projet contient le GeoPackage et ses groupes QGIS source, temp, input et resu
 
 Les 37 couches QGIS sont documentées (38 couches et tables inventoriées) ; les deux CSV de métadonnées précisent provenance, SCR, licences, dates, traitements et liens publics, conformément aux objectifs FAIR.
 
-**[Télécharger le projet empaqueté (ZIP, OneDrive)](LIEN_ONEDRIVE_A_REMPLACER)**
+**[Télécharger le projet empaqueté (ZIP, OneDrive)](**[Télécharger le projet complet (ZIP, 1,948 Go)](https://1drv.ms/u/c/64a6371876ef339c/IQDOLrra8oe1Tqox5vegdh_gAT3Sm2BwhpgW89wWJfxmCzQ)**)**
 
 ---
 
