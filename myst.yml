@@ -8,10 +8,10 @@ project:
   # authors: []
   # github:
   toc:
-    - file: content/apropos.md
-    - file: content/portfolio.md
     - file: content/rapport_final.md
+      title: Projet individuel de Géoinformatique II
     - file: content/mon_projet.ipynb
+      title: Projet final — Notebook Python
     
 site:
   template: book-theme
