@@ -8,6 +8,11 @@ project:
   # authors: []
   # github:
   toc:
+  toc:
+    - file: content/apropos.md
+      title: À propos
+    - file: content/portfolio.md
+      title: Portfolio de compétences
     - file: content/rapport_final.md
       title: Projet individuel de Géoinformatique II
     - file: content/mon_projet.ipynb
