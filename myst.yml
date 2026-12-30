@@ -1,13 +1,6 @@
-# See docs at: https://mystmd.org/guide/frontmatter
 version: 1
 project:
   id: 6322b926-b979-4617-ac7a-61ef8b2efc01
-  # title: Prénom NOM
-  # description:
-  # keywords: []
-  # authors: []
-  # github:
-  toc:
   toc:
     - file: content/apropos.md
       title: À propos
@@ -17,16 +10,15 @@ project:
       title: Projet individuel de Géoinformatique II
     - file: content/mon_projet.ipynb
       title: Projet final — Notebook Python
-    
+
 site:
   template: book-theme
   options:
     folders: true
     hide_footer_links: true
-    # favicon: favicon.ico
     logo: content/other/site_logo.png
     logo_text: "April AMIRY"
   nav: []
-  parts: 
+  parts:
     footer: []
     primary_sidebar_footer: content/other/primary-sidebar-footer.md
