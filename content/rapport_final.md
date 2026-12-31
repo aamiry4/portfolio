@@ -1,7 +1,6 @@
-# Projet individuel de Géoinformatique II
 # Analyse du ruissellement de surface dans les communes valaisannes
 
-*April Amiry — Géoinformatique II, Université de Lausanne — décembre 2026*
+*April Amiry — Géoinformatique II, Université de Lausanne — décembre 2026 — révision du 31.12.2026*
 
 ## 1. Contexte, objectifs et hypothèses
 
@@ -9,7 +8,7 @@ En Valais, le relief et la diversité des sols et de leur couverture rendent l'�
 
 **Question de recherche :** dans quelle mesure les caractéristiques des sols, la couverture forestière et les densités hydrographique et routière permettent-elles d'expliquer la proportion de surface communale exposée au ruissellement en Valais ?
 
-Sur les 122 communes valaisannes étudiées, j'examine trois hypothèses : (H1) forte teneur en argile et faible perméabilité associées à une exposition plus importante ; (H2) couverture forestière associée à une exposition plus faible ; (H3) association avec la densité hydrographique. La densité routière est exploratoire. Y représente la proportion de surface couverte par la carte d'aléa de l'OFEV, non une probabilité d'inondation.
+Sur les 122 communes valaisannes étudiées, j'examine trois hypothèses : (H1) forte teneur en argile et faible perméabilité associées à une exposition plus importante ; (H2) couverture forestière associée à une exposition plus faible ; (H3) association avec la densité hydrographique. La densité routière est exploratoire. Y représente la proportion de surface communale couverte par les classes de profondeur de la carte d'aléa de l'OFEV, non une probabilité d'inondation.
 
 ## 2. Données et méthodologie
 
@@ -27,40 +26,47 @@ Réutilisation avec attribution : [OGD swisstopo](https://www.swisstopo.admin.ch
 
 ### Prétraitement et modélisation
 
-En MN95 (EPSG:2056), Python intersecte les polygones d'aléa par lots de 500 avec les communes. Y = 100 × surface exposée / surface communale. Les X sont la teneur moyenne en argile (%), la couverture forestière (%), les densités hydrographique et routière (km/km²) et la classe dominante de perméabilité (*WASSERDURC*, classes 2–6).
+En MN95 (EPSG:2056), Python intersecte les polygones d'aléa avec les communes. La révision exclut les codes 88 et 99 (glaciers et eaux) et conserve les classes de profondeur 0, 0,1 et 0,25 du [rapport technique OFEV, annexe F, tableau 16](https://www.bafu.admin.ch/dam/fr/sd-web/DEm7R2xCdfPk/gefaehrdungskarte-oberflaechenabfluss-schweiz-technischer-bericht.pdf#page=61). Y = 100 × surface exposée / surface communale entière. Trois contrôles directs concordent avec la soustraction du cache initial. La surface retenue passe de 1 342,69 à 669,25 km² et l'exposition communale moyenne de 20,33 à 14,02 %. Les X sont la teneur moyenne en argile (%), la couverture forestière (%), les densités hydrographique et routière (km/km²) et la classe dominante de perméabilité (*WASSERDURC*, classes 2–6).
 
-Le schéma A1 détaille les découpages, intersections, calculs géométriques, statistiques par catégories et zonales, puis jointures par BFS_NUMMER. Python reproduit ces traitements depuis les extraits régionaux, la carte OFAG et le raster brut (grille QGIS archivée). Les 122 observations sont complètes. La reconstruction correspond au tableau original, sauf un écart de 0,0036 pp pour l'argile d'une commune lié à deux pixels du masque. Le tableau original reste la référence du modèle.
+Le schéma A1 détaille les découpages, intersections, calculs géométriques, statistiques par catégories et zonales, puis jointures par BFS_NUMMER. Python reproduit ces traitements depuis les extraits régionaux, la carte OFAG et le raster brut (grille QGIS archivée). Les 122 observations sont complètes. Les X sont inchangés et reconstruits à la précision numérique près, sauf un écart de 0,0036 pp d'argile lié à deux pixels du masque. Le tableau QGIS corrigé reste la référence.
 
-Une régression linéaire multiple est adaptée à Y, quantitative continue. Les 31 combinaisons des cinq X sont comparées par MAE en validation croisée à cinq plis sur les 97 communes d'apprentissage uniquement. Le modèle retenu combine argile, forêt et perméabilité (catégorielle) ; 25 communes sont réservées au test (graine 42).
+La régression linéaire multiple est choisie pour son interprétabilité et l'effectif limité. Les 31 combinaisons des cinq X sont comparées par MAE en validation croisée à cinq plis sur les 97 communes d'apprentissage. Une forêt aléatoire (300 arbres, profondeur 4, minimum 4 observations/feuille) est comparée sur les mêmes plis. Le modèle retenu combine argile, rivières, routes et perméabilité codée par indicatrices ; 25 communes sont mises à part (graine 42). La partition initiale est conservée : elle n'est pas une nouvelle validation externe.
 
 ## 3. Résultats et incertitudes
 
-L'analyse exploratoire montre une association négative entre l'exposition et la couverture forestière (Spearman : −0,375), compatible avec H2, ainsi qu'avec la teneur en argile (−0,396), contrairement à l'attente de H1. L'association avec la densité hydrographique est faible (−0,145) ; H3 est peu soutenue. La classe de perméabilité ne doit pas être interprétée comme une mesure continue. Ces associations ne démontrent pas de causalité.
+**Conclusion sur les hypothèses.** 
 
-La MAE de validation croisée du modèle retenu vaut 5,444 points de pourcentage (pp). Sur les communes de test, ses performances sont les suivantes :
+| Hypothèse | Résultat et interprétation |
+|---|---|
+| H1 : argile et faible perméabilité | Spearman argile +0,345, conforme à l'attente ; association avec le code de perméabilité faible (−0,107). H1 partiellement soutenue. |
+| H2 : effet protecteur de la forêt | Spearman +0,390, contraire à l'attente d'une association négative. La forêt n'est pas retenue par validation croisée. |
+| H3 : hydrographie | Spearman −0,002, pratiquement nul. Les routes, exploratoires, présentent une association positive plus marquée (+0,480). |
 
-| Modèle | MAE (pp) | RMSE (pp) | R² |
-|---|---:|---:|---:|
-| Régression multiple | 6,004 | 7,756 | −0,321 |
-| Moyenne d'apprentissage | 5,406 | 6,748 | — |
+| Modèle | MAE CV (pp) | MAE test (pp) | RMSE test (pp) | R² test |
+|---|---:|---:|---:|---:|
+| Régression multiple | 2,263 | 2,108 | 2,765 | 0,249 |
+| Random Forest | 2,396 | 2,182 | 3,093 | 0,060 |
+| Moyenne d'apprentissage | — | 2,531 | 3,196 | −0,004 |
 
-La régression est moins performante que la référence. Les prédictions varient de 3,4 à 44,3 %, avec des valeurs fortes dans plusieurs communes du sud et du centre-est (figure 1). Les résidus du test montrent des sous-estimations à l'ouest et des surestimations au centre (figure 2), sans démontrer une autocorrélation.
+La régression présente la meilleure MAE en validation croisée et dépasse la référence sur le test. Son R² d'apprentissage est de 0,413 et son R² ajusté de 0,374. Elle explique donc une partie des écarts entre communes, mais son pouvoir prédictif reste modéré. Les prédictions vont de 7,39 à 23,25 %. La comparaison spatiale des observations et prédictions (figure 3) permet d'examiner les écarts sur les deux échantillons.
 
-**Incertitude de mesure.** Des buffers de ±0,5 m sur les limites communales, à surface exposée fixe, donnent une variation médiane de Y de 0,0095 pp et maximale de 0,063 pp. Ce scénario ne propage pas l'erreur du numérateur. Les pixels d'argile reprojetés (219,41 × 219,43 m) n'améliorent pas la précision source. Les autres précisions/résolutions figurent dans le tableau ; les erreurs propres à l'aléa et à la teneur en argile ne sont pas quantifiées.
+La carte des résidus (figure 2) identifie les erreurs les plus fortes, notamment Collombey-Muraz (+7,408 pp : sous-estimation) et Vionnaz (−6,499 pp : surestimation). Le relief et les caractéristiques locales de l'occupation du sol pourraient contribuer aux écarts, sans que le modèle permette de le démontrer. La distance de Cook signale quatre communes d'apprentissage au seuil exploratoire 4/97 (0,0412) ; elles sont conservées, car leur influence n'implique pas une erreur de donnée.
 
-**Incertitude d'estimation.** Pour estimer l'incertitude d'une commune individuelle, les intervalles de prédiction nominaux à 95 % utilisent le quantile de Student, le levier et la variance résiduelle d'apprentissage (91 degrés de liberté, écart-type 7,218 pp). Les bornes sont limitées à [0, 100] % : largeur moyenne 28,895 pp (19,416–35,169 pp), 20 bornes inférieures ramenées à zéro. Le test couvre 23/25 communes (92 %). Ces intervalles larges reposent sur les hypothèses classiques de régression, notamment l'indépendance des erreurs.
+**Incertitude de mesure.** Des buffers de ±0,5 m sur les limites communales, à surface exposée fixe, donnent une variation médiane de Y de 0,0076 pp et maximale de 0,0468 pp. Ce scénario ne propage pas l'erreur du numérateur. Les pixels d'argile reprojetés (219,41 × 219,43 m) n'améliorent pas la précision source. Les autres précisions/résolutions figurent dans le tableau ; les erreurs propres à l'aléa et à la teneur en argile ne sont pas quantifiées.
 
-**Incertitude de visualisation.** Les cinq classes de quantiles ont des amplitudes de 2,7 à 19,7 pp (écart théorique maximal au milieu de classe : 9,85 pp). L'écart réel au milieu de classe atteint en moyenne 2,477 pp et au maximum 9,842 pp. L'agrégation communale masque la variabilité locale.
+**Incertitude d'estimation.** Pour estimer l'incertitude d'une commune individuelle, les intervalles de prédiction nominaux à 95 % utilisent le quantile de Student, le levier et la variance résiduelle d'apprentissage (90 degrés de liberté, écart-type 2,923 pp). Les bornes sont limitées à [0, 100] % : largeur moyenne 12,024 pp (11,727–14,490 pp), aucune borne inférieure tronquée. Le test couvre 24/25 communes (96 %). Ces intervalles larges reposent sur les hypothèses classiques de régression, notamment l'indépendance des erreurs.
 
-Les résultats restent exploratoires : absence de variables topographiques et pluviométriques, dépendance spatiale possible, aléa lui-même modélisé. La somme des surfaces intersectées sans union globale peut compter des recouvrements. La carte prédite ne remplace pas la carte officielle.
+**Incertitude de visualisation.** Les cinq classes de quantiles ont une amplitude maximale de 7,641 pp (demi-amplitude : 3,820 pp). L'écart réel au milieu de classe atteint en moyenne 1,098 pp et au maximum 3,820 pp. L'agrégation communale masque la variabilité locale.
+
+Les résultats restent exploratoires : absence de relief et de précipitations parmi les X, profondeur SoilGrids non confirmée, dépendance spatiale possible, aléa lui-même modélisé. Les associations ne démontrent pas de causalité. La somme des surfaces intersectées sans union globale peut compter des recouvrements. La carte prédite ne remplace pas la carte officielle.
 
 ## 4. Reproductibilité, données et métadonnées
 
-Le projet contient le GeoPackage et ses groupes QGIS source, temp, input et results, les FileGDB, rasters, notebook, code et schéma A1. Les extraits régionaux swissTLM3D remplacent les données nationales volumineuses. Le README et requirements.txt documentent l'exécution (Python 3.11.9, chemins relatifs, graine fixe) ; le calcul de Y est relançable en option.
+Le projet contient le GeoPackage et ses groupes QGIS source, temp, input et results, les FileGDB, rasters, notebook, code et schéma A1. Les extraits régionaux swissTLM3D remplacent les données nationales volumineuses. Le README et requirements.txt documentent l'exécution (Python 3.11.9, chemins relatifs, graine fixe) ; le calcul de Y est relançable en option. L'audit conserve le cache initial et les surfaces exclues.
 
 Les 37 couches QGIS sont documentées (38 couches et tables inventoriées) ; les deux CSV de métadonnées précisent provenance, SCR, licences, dates, traitements et liens publics, conformément aux objectifs FAIR.
 
-**[Télécharger le projet empaqueté (ZIP, OneDrive)](**[Télécharger le projet complet (ZIP, 1,948 Go)](https://1drv.ms/u/c/64a6371876ef339c/IQDOLrra8oe1Tqox5vegdh_gAT3Sm2BwhpgW89wWJfxmCzQ)**)**
+**[Télécharger le projet empaqueté (ZIP, OneDrive)](https://1drv.ms/u/c/64a6371876ef339c/IQDSImyC9_V6Q5MI3qH8kE_bAbQVyoYXSRbt7y35D4Z7sgQ?e=6oaag5)**
 
 ---
 
@@ -68,11 +74,15 @@ Les 37 couches QGIS sont documentées (38 couches et tables inventoriées) ; les
 
 ![Carte de l'exposition au ruissellement prédite dans les communes valaisannes](img/Carte_predictions_ruissellement_Valais.png)
 
-*Figure 1 — Exposition prédite pour les 122 communes, selon la régression ajustée sur les 97 communes d'apprentissage. Classes de quantiles. Réalisation : April Amiry, QGIS.*
+*Figure 1 — Exposition prédite pour les 122 communes, selon la régression ajustée sur les 97 communes d'apprentissage. Classes de quantiles. Réalisation : April Amiry, Python ; classes identiques au projet QGIS.*
 
 ![Distribution spatiale des résidus dans les 25 communes de test](img/Carte_residus_ruissellement_Valais.png)
 
 *Figure 2 — Résidus sur le test (valeur cartographiée moins prédiction) : positif = sous-estimation, négatif = surestimation. Communes d'apprentissage en gris. Réalisation : April Amiry, Python.*
+
+![Comparaison des expositions cartographiées et prédites par échantillon](img/Carte_comparaison_ruissellement_Valais.png)
+
+*Figure 3 — Observations et prédictions, apprentissage et test présentés séparément avec une échelle commune.*
 
 ## Annexe A1 — Chaîne des prétraitements et de modélisation
 
